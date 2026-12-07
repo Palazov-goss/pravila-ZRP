@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZRP System — Правила</title>
+<style>
+    :root {
+        --bg: #0f0f13;
+        --card: #1a1a1f;
+        --text: #e0e0e0;
+        --muted: #a0a0b0;
+        --red: #ff4d4d;
+        --orange: #ffaa00;
+        --green: #4caf50;
+        --purple: #7c5cff;
+        --border: #2a2a35;
+    }
+    body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Segoe UI", Roboto, Arial, sans-serif;
+        margin: 0;
+        padding: 20px;
+    }
+    header { text-align: center; margin-bottom: 24px; }
+    header h1 { margin: 0; font-size: 2rem; }
+    header p { color: var(--muted); margin-top: 6px; }
+
+    .filters {
+        display: flex; flex-wrap: wrap; gap: 8px;
+        justify-content: center; margin-bottom: 24px;
+    }
+    .filters button {
+        background: transparent; border: 1px solid var(--border);
+        color: var(--muted); padding: 8px 16px; border-radius: 8px;
+        cursor: pointer; font-size: 0.9rem; transition: all .2s;
+    }
+    .filters button:hover { color: var(--text); border-color: var(--purple); }
+    .filters button.active { background: var(--purple); border-color: var(--purple); color: #fff; }
+
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 16px;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+        cursor: pointer;
+        transition: transform .2s, border-color .2s;
+    }
+    .card:hover { transform: translateY(-2px); border-color: var(--purple); }
+    .card.open { border-color: var(--purple); }
+
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .num {
+        display: inline-block; background: rgba(124,92,255,.15);
+        color: var(--purple); border: 1px solid rgba(124,92,255,.4);
+        padding: 2px 10px; border-radius: 6px;
+        font-size: 0.8rem; font-weight: 600; margin-bottom: 10px;
+    }
+    .marks { white-space: nowrap; font-size: 0.8rem; color: #555; }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-left: 6px; vertical-align: middle; }
+    .dot.red { background: var(--red); } .dot.orange { background: var(--orange); } .dot.green { background: var(--green); }
+
+    .card h3 { margin: 0 0 8px; font-size: 1.05rem; }
+    .card .short { color: var(--muted); font-size: 0.9rem; margin: 0 0 12px; }
+    .card .hint { color: #666; font-size: 0.8rem; }
+
+    .full { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .card.open .full { display: block; animation: fade .3s ease; }
+    .full p { color: #ccc; font-size: 0.88rem; line-height: 1.45; margin: 0 0 8px; }
+    .badge {
+        display: inline-block; background: #26262e; border: 1px solid #3a3a45;
+        color: #fff; padding: 3px 10px; border-radius: 6px; font-size: 0.78rem;
+    }
+    @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+
+    footer { text-align: center; color: #666; padding: 30px 0 10px; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>ZRP System</h1>
+    <p>Правила сервера — нажми на карточку, чтобы раскрыть</p>
+</header>
+
+<div class="filters" id="filters"></div>
+<div class="grid" id="grid"></div>
+
+<footer>© ZRP System. Правила обязательны к ознакомлению перед игрой.</footer>
+
+<script>
+// ===== ПРАВИЛА. Чтобы добавить/изменить правило — просто правь строки ниже. =====
+// dot: red = самое строгое (PermBan/ЧСЛ), orange = бан, green = варн/кик/мут
+const rules = [
+ // ---------- ГЛАВА I ----------
+ { ch: "Глава I", num: "1.1", title: "DeathMatch (DM)", short: "Убийство без веской RP-причины",
+   full: "Нанесение урона или убийство другого игрока без веской IC (игровой) причины. Для открытия огня должна быть чёткая RP-причина.", badge: "Warn / Ban 1d-3d", dot: "orange", stars: 3 },
+ { ch: "Глава I", num: "1.2", title: "Mass DM (MDM)", short: "Массовое убийство 3+ игроков без RP-цели",
+   full: "Массовое убийство (3 и более игроков) в рамках одного инцидента, совершённое без цели развития RP-ситуации.", badge: "Ban 5d-10d", dot: "red", stars: 3 },
+ { ch: "Глава I", num: "1.3", title: "Spawn Kill (SK)", short: "Убийство на спавне или выходе из интерьера",
+   full: "Убийство игрока в месте его появления (спавне) или на выходе из интерьера, пока персонаж технически не готов к RP-процессу.", badge: "Warn / Ban 3d-5d", dot: "orange", stars: 3 },
+ { ch: "Глава I", num: "1.4", title: "Revenge Kill (RK)", short: "Месть за свою смерть",
+   full: "Убийство игрока в качестве мести за свою смерть. Возвращаться на место гибели и использовать информацию о «прошлой» жизни запрещено.", badge: "Kick / Ban 1d-3d", dot: "orange", stars: 2 },
+ { ch: "Глава I", num: "1.4.1", title: "New Life Rule (NLR)", short: "Правило новой жизни",
+   full: "После смерти персонаж полностью забывает прошлую RP-ситуацию. Возвращаться на место гибели в течение 15 минут, а также использовать любую информацию, полученную до смерти (OOC/IC), категорически запрещено.", badge: "Kick / Warn", dot: "green", stars: 2 },
+ { ch: "Глава I", num: "1.5", title: "MetaGaming (MG)", short: "Перенос OOC-информации в игру",
+   full: "Перенос информации из реального мира (OOC) в игровой процесс (IC). Использование Discord или личных сообщений для координации в игре. Запрещено обсуждение правил, реальной жизни и администрации в чате во время активной RP-ситуации.", badge: "Kick / Warn", dot: "green", stars: 2 },
+ { ch: "Глава I", num: "1.6", title: "PowerGaming (PG)", short: "Геройство, нереалистичные действия",
+   full: "Преувеличение физических возможностей персонажа: нападение с кулаками на оружие, игнорирование страха за жизнь, выполнение нереалистичных действий.", badge: "Kick / Warn", dot: "green", stars: 2 },
+ { ch: "Глава I", num: "1.7", title: "Other Software (OS)", short: "Читы и сторонний софт",
+   full: "Использование любых программ, скриптов или читов, дающих техническое преимущество над другими игроками.", badge: "PermBan / ЧСЛ", dot: "red", stars: 3 },
+ { ch: "Глава I", num: "1.8", title: "Bypassing Lock (BL)", short: "Игра с дополнительного аккаунта при бане",
+   full: "Попытка игры на сервере с дополнительных аккаунтов, пока основной профиль находится в бане.", badge: "PermBan", dot: "red", stars: 3 },
+ { ch: "Глава I", num: "1.9", title: "BugAbuse (BA)", short: "Использование багов для выгоды",
+   full: "Намеренное использование технических ошибок сервера, багов анимаций или текстур для получения личной выгоды.", badge: "Warn / Ban 1d-5d", dot: "orange", stars: 2 },
+ { ch: "Глава I", num: "1.10", title: "OffRP (ORP)", short: "Выход из игры или АФК во время RP",
+   full: "Намеренный выход из игры (Alt+F4, Reset) или уход в АФК во время активного взаимодействия с полицией или другими игроками.", badge: "Warn / Ban 1d-5d", dot: "orange", stars: 2 },
+
+ // ---------- ГЛАВА II ----------
+ { ch: "Глава II", num: "2.1", title: "Стандарт отыгровок", short: "Действия через /me, /do",
+   full: "Каждое значимое действие должно сопровождаться корректной текстовой командой (/me, /do или иными символами). Отыгровки должны быть логичными и завершёнными.", badge: "Kick / Warn", dot: "green", stars: 2 },
+ { ch: "Глава II", num: "2.1.1", title: "Флуд биндерами (AHK)", short: "Запрет скриптов и биндеров отыгровок",
+   full: "Категорически запрещено использование автоматических скриптов, биндеров или стороннего софта для мгновенного выброса цепочки текстовых отыгровок в чат. Каждое RP-действие прописывается игроком вручную.", badge: "Kick / Warn", dot: "green", stars: 2 },
+ { ch: "Глава II", num: "2.2", title: "Воображаемое снаряжение", short: "Отыгрыш предметов, которых нет в инвентаре",
+   full: "Запрещено отыгрывать наличие оружия, спецсредств или предметов, дающих преимущество в бою/ситуации, которых нет в системном инвентаре. Отыгровка мелких бытовых предметов (телефон, планшет, блокнот, ключи и др.) разрешена без их наличия в инвентаре.", badge: "Warn / Ban 1d-3d", dot: "orange", stars: 2 },
+ { ch: "Глава II", num: "2.4", title: "Combat RP", short: "Дай оппоненту шанс на ответ",
+   full: "Запрещено «играть в одни ворота». Каждое агрессивное действие должно давать оппоненту шанс на ответную реакцию. Запрещено отыгрывать смерть/победу за другого игрока.", badge: "Warn / Ban 1d-3d", dot: "orange", stars: 2 },
+ { ch: "Глава II", num: "2.5", title: "Смешивание действий", short: "Одно действие — одна строка",
+   full: "Каждое действие в /me или через символы должно быть последовательным. Запрещено писать в одну строку «достал паспорт, открыл его, показал и убрал». Отыгровка двух логически связанных, перетекающих действий в одну строку разрешена, если она оставляет оппоненту физическую возможность для ответной реакции.", badge: "Kick", dot: "green", stars: 1 },
+ { ch: "Глава II", num: "2.6", title: "Байтинг (Провокация)", short: "Провокации ради реакции",
+   full: "Совершение нелогичных, агрессивных действий с целью вызвать ответную реакцию у гос. структур или игроков (например: дрифт перед полицией, оскорбления ради погони).", badge: "Warn / Ban 1d-3d", dot: "orange", stars: 2 },
+ { ch: "Глава II", num: "2.7", title: "NRP Арест", short: "Задержание без отыгровки",
+   full: "Задержание игрока без полноценной отыгровки процесса (накинул наручники без слов, не объяснил причину). Каждое спецсредство требует текстового сопровождения. Даже при наличии анимации наручников все действия должны отыгрываться через /me или символы.", badge: "Warn / Ban 3d-5d", dot: "orange", stars: 3 },
+
+ // ---------- ГЛАВА III ----------
+ { ch: "Глава III", num: "3.1", title: "Неадекватное поведение", short: "Капс, транслит, токсичность в чате",
+   full: "Проявление деструктивного поведения в игровом чате, использование капса, транслита или вызывающие токсичные действия, нарушающие общепринятые нормы общения.", badge: "Kick / Warn / Ban 1d-5d", dot: "orange", stars: 2 },
+ { ch: "Глава III", num: "3.2.1", title: "Многократный повтор", short: "Спам одинаковыми сообщениями (3+)",
+   full: "Многократный повтор (3 и более раз) одинаковых или бессмысленных сообщений в любой из чатов.", badge: "Kick / Warn", dot: "green", stars: 1 },
+ { ch: "Глава III", num: "3.2.2", title: "Попрошайничество", short: "Выпросивание денег, машин, ролей",
+   full: "Любые формы выпрашивания у администрации проекта денег, машин, ролей и прочего через репорт или обращение в игре.", badge: "Kick / Warn", dot: "green", stars: 1 },
+ { ch: "Глава III", num: "3.3.1", title: "Оскорбление администрации", short: "Унижение сотрудников и проекта",
+   full: "Любые формы неуважительного общения, направленные на прямое унижение достоинства сотрудников администрации или дискредитацию проекта.", badge: "Ban 3d-7d / Ban 15d-30d / ЧСЛ", dot: "red", stars: 3 },
+ { ch: "Глава III", num: "3.3.2", title: "Оскорбление игроков", short: "Оскорбления вне RP-процесса",
+   full: "Оскорбление личности игрока, не относящееся к RP-процессу (переход на личности).", badge: "Warn / Ban 1d-7d / Ban 15d-30d", dot: "orange", stars: 2 },
+ { ch: "Глава III", num: "3.3.3", title: "Оскорбление родственников", short: "Упоминание семьи игрока",
+   full: "Прямое или завуалированное оскорбление/упоминание членов семьи игрока.", badge: "Ban 10d-15d / Ban 30d / ЧСЛ", dot: "red", stars: 3 },
+ { ch: "Глава III", num: "3.4", title: "Обман администрации", short: "Ложная информация и фальсификация",
+   full: "Предоставление заведомо ложной информации, фальсификация доказательств или введение сотрудников в заблуждение с целью выгоды или избежания наказания.", badge: "Ban 5d-10d / Ban 15d-30d / ЧСЛ", dot: "red", stars: 3 },
+ { ch: "Глава III", num: "3.5", title: "Рекламная деятельность", short: "Ссылки на сторонние ресурсы",
+   full: "Распространение ссылок на сторонние ресурсы без официального согласования.", badge: "Ban 15d-30d / PermBan", dot: "red", stars: 3 },
+ { ch: "Глава III", num: "3.6", title: "Розжиг конфликтов", short: "Дискриминация и вражда",
+   full: "Любая форма дискриминации или подстрекательства к вражде по национальному, религиозному, политическому или гендерному признаку. Также подпадает умышленное использование и демонстрация нацистской, фашистской, экстремистской или радикальной символики (атрибутика, лозунги, эмблемы и знаки).", badge: "Ban 5d-10d / Ban 15d-30d / ЧСЛ", dot: "red", stars: 3 },
+ { ch: "Глава III", num: "3.7", title: "Шантаж и угрозы", short: "Давление, доксинг, угрозы в реале",
+   full: "Любые действия, направленные на психологическое давление, доксинг или угрозы расправой в реальной жизни.", badge: "Ban 7d-15d / Ban 30d / ЧСЛ", dot: "red", stars: 3 },
+
+ // ---------- ГЛАВА IV ----------
+ { ch: "Глава IV", num: "4.1", title: "Non-RP поведение", short: "Нарушение логики реальности",
+   full: "Действия, полностью нарушающие логику реальности (езда на крыше, бег в стену, абсурдное поведение персонажа).", badge: "Kick / Warn", dot: "green", stars: 2 },
+ { ch: "Глава IV", num: "4.2", title: "NonRP Внешний вид", short: "Чужая форма и неуместный скин",
+   full: "Запрещено ношение служебной одежды, формы или экипировки, не соответствующей текущей фракции, должности или RP-роли. Оперативникам под прикрытием разрешена строгая однотонная гражданская одежда без ярких принтов. Гражданский скин должен выглядеть аккуратно; запрещены невидимые скины и фэнтезийные элементы (мультяшные лица, хоррор-элементы).", badge: "Kick / Warn / Ban 1d-3d", dot: "orange", stars: 2 },
+ { ch: "Глава IV", num: "4.3", title: "GreenZone (Зелёная зона)", short: "Урон и похищения в общественных местах",
+   full: "Намеренное нанесение урона, убийства, стрельба или похищения в общественных местах (спавны, мэрия, больницы, торговые центры и т.д.) запрещены. Сотрудникам силовых структур разрешено применение спецсредств и силы в GZ при наличии веской RP-причины (задержание, пресечение преступления).", badge: "Warn / Ban 1d-5d", dot: "orange", stars: 2 },
+ { ch: "Глава IV", num: "4.4", title: "ERP (Эротическое RP)", short: "Сексуальные отыгровки",
+   full: "Отыгровки сексуального характера, использование анимаций для имитации полового акта или изнасилования.", badge: "Ban 5d-15d / PermBan", dot: "red", stars: 3 },
+ { ch: "Глава IV", num: "4.5", title: "Impersonation фракций", short: "Выдача себя за сотрудника ведомства",
+   full: "Выдача себя за сотрудника или руководителя ведомства, к которому персонаж системно не относится. Отыгрыш «липового» сотрудника, фальшивых документов или работы силовых структур под прикрытием запрещён и расценивается как намеренное нарушение ролевой логики сервера.", badge: "Kick / Ban 2d-10d", dot: "orange", stars: 2 },
+ { ch: "Глава IV", num: "4.6", title: "Impersonation администрации", short: "Выдача себя за админа или разработчика",
+   full: "Выдача себя за действующего сотрудника администрации или разработчика проекта в любой форме (включая текстовые сообщения, похожие никнеймы, ввод игроков в заблуждение своим статусом).", badge: "Ban 5d-15d / PermBan", dot: "red", stars: 3 },
+ { ch: "Глава IV", num: "4.7", title: "Помеха RP-процессу", short: "Срыв чужих сцен и АФК на дороге",
+   full: "Создание умышленных помех игрокам, проводящим активную RP-сцену (громкие звуки, беготня, таран и др.), а также нахождение в режиме АФК на проезжей части, перекрёстках или узких проездах, что создаёт системную помеху движению транспорта.", badge: "Kick / Warn / Ban 1d-3d", dot: "orange", stars: 2 },
+ { ch: "Глава IV", num: "4.8", title: "Non-RP Driving (NRD)", short: "Грубое нарушение физики вождения",
+   full: "Умышленное и грубое нарушение физики вождения: намеренный и систематический таран чужих машин, езда по крутым горам и непроходимым полям на легковых авто, блокировка ключевых проездов транспортом.", badge: "Kick / Warn / Ban 1d-3d", dot: "orange", stars: 2 },
+
+ // ---------- DISCORD ----------
+ { ch: "Discord", num: "D.1.1", title: "Токсичность", short: "Оскорбления участников сервера",
+   full: "Запрещены любые формы оскорблений, направленные на унижение чести и достоинства участников сервера.", badge: "Mute 30m-12h / Ban 1d-3d", dot: "orange", stars: 2 },
+ { ch: "Discord", num: "D.1.2", title: "Оскорбление родственников", short: "Негативные высказывания о семье",
+   full: "Любые прямые или косвенные негативные высказывания, завуалированные оскорбления, шутки или оскорбления членов семьи пользователей в текстовых или голосовых каналах.", badge: "Mute 12-24h / Ban 7d-30d", dot: "orange", stars: 3 },
+ { ch: "Discord", num: "D.1.3", title: "Флуд и паблик", short: "Спам бессмысленными сообщениями",
+   full: "Многократная отправка (3 и более раз) однотипных, бессмысленных или мешающих общению сообщений.", badge: "Warn / Mute 30m-6h", dot: "green", stars: 1 },
+ { ch: "Discord", num: "D.1.4", title: "Агрессивные споры", short: "Провоцирование перепалок",
+   full: "Намеренное провоцирование участников сервера на словесные перепалки, поддержание деструктивных конфликтов, разведение личной неприязни и токсичности в общих текстовых чатах или голосовых каналах.", badge: "Warn / Mute 1h-6h", dot: "green", stars: 2 },
+ { ch: "Discord", num: "D.1.4.1", title: "Розжиг конфликтов", short: "Дискриминация и политические споры",
+   full: "Любая форма дискриминации, подстрекательства к вражде по национальному, религиозному или гендерному признаку, а также агрессивная агитация и провокационные споры на тему политики.", badge: "Mute 2h-15h / Ban 2d-10d", dot: "orange", stars: 3 },
+ { ch: "Discord", num: "D.1.5", title: "Злоупотребление упоминаниями", short: "Пинг администрации без причины",
+   full: "Безосновательный или намеренный пинг (через @) высшей администрации или руководства проекта без веской на то причины.", badge: "Warn / Mute 1h-10h", dot: "green", stars: 1 },
+ { ch: "Discord", num: "D.1.6", title: "Оффтоп (Offtop)", short: "Сообщения не по теме канала",
+   full: "Отправка текстовых сообщений, медиафайлов или ссылок, полностью не соответствующих тематике и назначению конкретного канала.", badge: "Warn / Mute 30m-3h", dot: "green", stars: 1 },
+ { ch: "Discord", num: "D.1.7", title: "Игнорирование администрации", short: "Отказ выполнять требования",
+   full: "Отказ выполнять законные требования администрации или намеренное их игнорирование.", badge: "Mute 1h-12h / Ban 1d", dot: "orange", stars: 2 },
+];
+
+// ===== Дальше код сам строит карточки — можно не трогать =====
+const chapters = ["Все", ...new Set(rules.map(r => r.ch))];
+const filtersEl = document.getElementById("filters");
+const gridEl = document.getElementById("grid");
+
+chapters.forEach((ch, i) => {
+    const b = document.createElement("button");
+    b.textContent = ch;
+    if (i === 0) b.classList.add("active");
+    b.onclick = () => {
+        document.querySelectorAll(".filters button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        render(ch);
+    };
+    filtersEl.appendChild(b);
+});
+
+function render(ch) {
+    gridEl.innerHTML = "";
+    rules.filter(r => ch === "Все" || r.ch === ch).forEach(r => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+            <div class="card-top">
+                <span class="num">п. ${r.num}</span>
+                <span class="marks">${"★".repeat(r.stars)}${"☆".repeat(3 - r.stars)}<span class="dot ${r.dot}"></span></span>
+            </div>
+            <h3>${r.title}</h3>
+            <p class="short">${r.short}</p>
+            <span class="hint">Нажми, чтобы раскрыть</span>
+            <div class="full">
+                <p>${r.full}</p>
+                <span class="badge">[ ${r.badge} ]</span>
+            </div>`;
+        card.onclick = () => card.classList.toggle("open");
+        gridEl.appendChild(card);
+    });
+}
+
+render("Все");
+</script>
+</body>
+</html>
